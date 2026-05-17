@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>¡Enhorabuena Tata!</title>
+  <meta name="theme-color" content="#ffd8b3" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Tata Medico" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="preload" as="image" href="llama_final.png" />
+  <style>
+    :root {
+      --bg-top: #fff8ee;
+      --bg-bottom: #ffd8b3;
+      --card-top: #fffaf4;
+      --card-bottom: #ffe8d4;
+      --accent: #a84815;
+      --counter-bg: #fff1e6;
+      --counter-card-top: #fffdf9;
+      --counter-card-bottom: #ffe7d1;
+      --counter-value: #bb5d1f;
+      --counter-label: #d28954;
+      --shadow: rgba(126, 56, 17, 0.16);
+      --smoke: #bdb4af;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      background:
+        radial-gradient(circle at top, rgba(255, 255, 255, 0.92), transparent 38%),
+        linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+      font-family: "Trebuchet MS", "Arial Rounded MT Bold", sans-serif;
+      color: var(--accent);
+    }
+
+    #scene {
+      position: relative;
+      width: min(920px, 100%);
+      min-height: 620px;
+      padding: 92px 28px 86px;
+      border-radius: 30px;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.9), transparent 36%),
+        linear-gradient(160deg, var(--card-top) 0%, var(--card-bottom) 100%);
+      box-shadow: 0 22px 60px var(--shadow);
+      isolation: isolate;
+    }
+
+    #scene::before,
+    #scene::after {
+      content: "";
+      position: absolute;
+      inset: auto auto -120px -80px;
+      width: 320px;
+      height: 320px;
+      border-radius: 50%;
+      background: rgba(255, 214, 177, 0.45);
+      filter: blur(20px);
+      z-index: 0;
+    }
+
+    #scene::after {
+      inset: -120px -70px auto auto;
+      width: 280px;
+      height: 280px;
+      background: rgba(255, 235, 205, 0.68);
+    }
+
+    #smoke-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    #content {
+      position: relative;
+      z-index: 2;
+      min-height: 430px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #headline {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 22px;
+      text-align: center;
+      font-size: clamp(1.8rem, 4vw, 3.4rem);
+      font-weight: 900;
+      line-height: 1.14;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      text-wrap: balance;
+      filter: drop-shadow(0 3px 0 rgba(255, 255, 255, 0.7));
+    }
+
+    .words {
+      position: relative;
+    }
+
+    .jump-word {
+      display: inline-block;
+      position: relative;
+    }
+
+    .headline-line {
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      width: 100%;
+    }
+
+    #counter-slot {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: min(100%, 560px);
+      min-width: 0;
+      min-height: 132px;
+      padding: 10px 14px;
+      background: transparent;
+      vertical-align: bottom;
+    }
+
+    #counter-inline {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 14px;
+      opacity: 0;
+      transform: scale(0.78);
+      transition: opacity 420ms ease, transform 420ms ease;
+      font-size: clamp(0.9rem, 1.8vw, 1.25rem);
+      line-height: 1.1;
+      letter-spacing: 0.02em;
+      color: var(--accent);
+      border-radius: 28px;
+    }
+
+    #counter-inline.visible {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    #counter-inline.flaming {
+      animation: counter-fire 980ms ease-out forwards;
+    }
+
+    #countdown-text {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      white-space: normal;
+      padding: 12px;
+      background: var(--counter-bg);
+      border-radius: 26px;
+      box-shadow: 0 16px 28px rgba(168, 72, 21, 0.08);
+    }
+
+    .count-card {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex: 0 1 auto;
+      min-width: 82px;
+      padding: 12px 16px 11px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, var(--counter-card-top) 0%, var(--counter-card-bottom) 100%);
+      box-shadow:
+        0 10px 20px rgba(168, 72, 21, 0.14),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    .count-value {
+      font-size: clamp(1.8rem, 3.2vw, 2.15rem);
+      line-height: 1;
+      font-weight: 800;
+      color: var(--counter-value);
+    }
+
+    .count-label {
+      margin-top: 8px;
+      font-size: 0.82rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      font-weight: 700;
+      color: var(--counter-label);
+    }
+
+    #llama-wrap {
+      position: absolute;
+      left: -180px;
+      top: 0;
+      width: clamp(84px, 11vw, 118px);
+      aspect-ratio: 1 / 1;
+      z-index: 5;
+      pointer-events: none;
+      will-change: transform, left, top;
+      opacity: 1;
+    }
+
+    #llama-wrap.final-pose {
+      width: clamp(220px, 32vw, 300px);
+      animation: llama-idle 2.8s ease-in-out infinite;
+    }
+
+    #te-quiamo {
+      position: absolute;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 320ms ease, transform 320ms ease;
+      pointer-events: none;
+      z-index: 6;
+      font-size: clamp(1.3rem, 2.6vw, 2rem);
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      text-transform: uppercase;
+      text-shadow: 0 3px 0 rgba(255, 255, 255, 0.6);
+      white-space: nowrap;
+    }
+
+    #te-quiamo.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    #llama-img,
+    #llama-final-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      transform-origin: center center;
+      user-select: none;
+    }
+
+    #llama-final-img {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transition: opacity 180ms linear;
+      pointer-events: none;
+    }
+
+    .burst {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 18px;
+      height: 18px;
+      margin-left: -9px;
+      margin-top: -9px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 215, 170, 0.95) 0%, rgba(255, 173, 104, 0.55) 55%, transparent 72%);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .burst.show {
+      animation: puff 640ms ease-out forwards;
+    }
+
+    #llama-wrap.final-art #llama-img {
+      opacity: 0;
+    }
+
+    #llama-wrap.final-art #llama-final-img {
+      opacity: 1;
+    }
+
+    @keyframes puff {
+      0% {
+        opacity: 0.2;
+        transform: scale(0.2);
+      }
+      28% {
+        opacity: 1;
+      }
+      100% {
+        opacity: 0;
+        transform: scale(4.6);
+      }
+    }
+
+    @keyframes counter-fire {
+      0% {
+        box-shadow:
+          0 0 0 rgba(255, 172, 72, 0),
+          0 0 0 rgba(255, 99, 31, 0);
+      }
+      20% {
+        box-shadow:
+          0 0 26px rgba(255, 172, 72, 0.92),
+          0 0 56px rgba(255, 99, 31, 0.48);
+      }
+      100% {
+        box-shadow:
+          0 0 10px rgba(255, 172, 72, 0.18),
+          0 0 22px rgba(255, 99, 31, 0.06);
+      }
+    }
+
+    @keyframes llama-idle {
+      0%, 100% {
+        transform: translateY(0);
+      }
+      50% {
+        transform: translateY(-6px);
+      }
+    }
+
+    @media (max-width: 700px) {
+      #scene {
+        min-height: 660px;
+        padding: 78px 18px 60px;
+      }
+
+      #content {
+        min-height: 470px;
+      }
+
+      #headline {
+        gap: 18px;
+        font-size: clamp(1.5rem, 7vw, 2.5rem);
+        letter-spacing: 0.045em;
+      }
+
+      #counter-slot {
+        width: min(100%, 360px);
+        min-height: 220px;
+        padding: 8px 0;
+      }
+
+      .headline-line {
+        gap: 8px 10px;
+      }
+
+      #countdown-text {
+        width: 100%;
+        gap: 10px;
+        padding: 12px 10px;
+      }
+
+      .count-card {
+        min-width: calc(50% - 8px);
+        padding: 12px 10px 11px;
+      }
+
+      .count-value {
+        font-size: clamp(1.55rem, 7vw, 2rem);
+      }
+
+      .count-label {
+        font-size: 0.72rem;
+        letter-spacing: 0.1em;
+      }
+
+    }
+
+    @media (max-width: 480px) {
+      body {
+        padding: 8px;
+      }
+
+      #scene {
+        min-height: 100vh;
+        min-height: 100dvh;
+        padding: 72px 14px 34px;
+        border-radius: 24px;
+      }
+
+      #content {
+        min-height: 0;
+      }
+
+      #headline {
+        gap: 16px;
+        font-size: clamp(1.25rem, 7.2vw, 1.9rem);
+        letter-spacing: 0.035em;
+      }
+
+      .headline-line {
+        gap: 6px 8px;
+      }
+
+      #counter-slot {
+        width: 100%;
+        min-height: 196px;
+        padding: 6px 0;
+      }
+
+      #counter-inline {
+        padding: 6px 0;
+      }
+
+      #countdown-text {
+        width: min(100%, 320px);
+        gap: 8px;
+        padding: 10px 8px;
+        border-radius: 22px;
+      }
+
+      .count-card {
+        min-width: calc(50% - 6px);
+        border-radius: 16px;
+        padding: 10px 8px;
+      }
+
+      .count-value {
+        font-size: clamp(1.35rem, 7.5vw, 1.75rem);
+      }
+
+      .count-label {
+        margin-top: 6px;
+        font-size: 0.64rem;
+        letter-spacing: 0.08em;
+      }
+
+      #llama-wrap {
+        width: 82px;
+      }
+
+      #llama-wrap.final-pose {
+        width: 260px;
+      }
+
+      #te-quiamo {
+        font-size: 1.45rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="scene">
+    <canvas id="smoke-canvas"></canvas>
+
+    <div id="content">
+      <div id="headline" aria-live="polite">
+        <div class="headline-line">
+          <span id="word-enhorabuena" class="words jump-word">¡ENHORABUENA</span>
+          <span id="word-tata" class="words jump-word">TATA!</span>
+        </div>
+        <div class="headline-line">
+          <span id="word-te" class="words jump-word">TE</span>
+          <span id="word-quedan" class="words jump-word">QUEDAN</span>
+        </div>
+        <div class="headline-line">
+          <span id="counter-slot">
+            <span id="counter-inline">
+              <span id="countdown-text"></span>
+              <span class="burst" id="burst"></span>
+            </span>
+          </span>
+        </div>
+        <div class="headline-line">
+          <span id="word-medico" class="words">PARA SER MÉDICO</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="llama-wrap" aria-hidden="true">
+      <img id="llama-img" src="llama.png" alt="llama" />
+      <img id="llama-final-img" src="llama_final.png" alt="" aria-hidden="true" />
+    </div>
+    <div id="te-quiamo" aria-hidden="true">TE QUIAMO</div>
+  </div>
+
+  <script>
+    const TARGET = new Date("2032-06-10T12:00:00");
+
+    const scene = document.getElementById("scene");
+    const finalLlamaPreload = new Image();
+    finalLlamaPreload.src = "llama_final.png";
+    const wordStops = [
+      document.getElementById("word-enhorabuena"),
+      document.getElementById("word-tata"),
+      document.getElementById("word-te"),
+      document.getElementById("word-quedan")
+    ];
+    const wordMedico = document.getElementById("word-medico");
+    const counterSlot = document.getElementById("counter-slot");
+    const counterInline = document.getElementById("counter-inline");
+    const countdownText = document.getElementById("countdown-text");
+    const burst = document.getElementById("burst");
+    const llamaWrap = document.getElementById("llama-wrap");
+    const llamaImg = document.getElementById("llama-img");
+    const llamaFinalImg = document.getElementById("llama-final-img");
+    const teQuiamo = document.getElementById("te-quiamo");
+    const smokeCanvas = document.getElementById("smoke-canvas");
+    const smokeCtx = smokeCanvas.getContext("2d");
+
+    let sceneW = 0;
+    let sceneH = 0;
+    let animationStart = 0;
+    let countdownVisible = false;
+    let smokeEnabled = false;
+    let smokeOrigin = { x: 0, y: 0 };
+    const smokeParticles = [];
+    const fireParticles = [];
+    let llamaVisible = true;
+    let counterFireStarted = false;
+
+    const timeline = {
+      hopDuration: 4200,
+      settleDuration: 520,
+      flipDuration: 900,
+      vanishDuration: 460,
+      revealDelay: 260,
+      counterFireDuration: 820,
+      reentryDuration: 1480,
+      reentryFlipDuration: 620,
+      finalSmokeDuration: 360,
+      finalRevealDelay: 120
+    };
+
+    function resizeCanvas() {
+      sceneW = scene.offsetWidth;
+      sceneH = scene.offsetHeight;
+      smokeCanvas.width = sceneW;
+      smokeCanvas.height = sceneH;
+      if (countdownVisible) {
+        placeLlamaAtRest();
+      }
+    }
+
+    function pad(n) {
+      return String(Math.max(0, n)).padStart(2, "0");
+    }
+
+    function getRemainingParts() {
+      let diff = TARGET.getTime() - Date.now();
+      if (diff < 0) diff = 0;
+
+      const days = Math.floor(diff / 86400000);
+      const hours = Math.floor((diff % 86400000) / 3600000);
+      const minutes = Math.floor((diff % 3600000) / 60000);
+      const seconds = Math.floor((diff % 60000) / 1000);
+
+      return { days, hours, minutes, seconds };
+    }
+
+    function renderCountdown() {
+      const { days, hours, minutes, seconds } = getRemainingParts();
+      countdownText.innerHTML = `
+        <span class="count-card"><span class="count-value">${days}</span><span class="count-label">Días</span></span>
+        <span class="count-card"><span class="count-value">${pad(hours)}</span><span class="count-label">Horas</span></span>
+        <span class="count-card"><span class="count-value">${pad(minutes)}</span><span class="count-label">Min</span></span>
+        <span class="count-card"><span class="count-value">${pad(seconds)}</span><span class="count-label">Seg</span></span>
+      `;
+    }
+
+    function getSceneRect() {
+      return scene.getBoundingClientRect();
+    }
+
+    function getWordRect(el) {
+      const sceneRect = getSceneRect();
+      const rect = el.getBoundingClientRect();
+      return {
+        left: rect.left - sceneRect.left,
+        top: rect.top - sceneRect.top,
+        width: rect.width,
+        height: rect.height
+      };
+    }
+
+    function getSlotRect() {
+      const sceneRect = getSceneRect();
+      const rect = counterSlot.getBoundingClientRect();
+      return {
+        left: rect.left - sceneRect.left,
+        top: rect.top - sceneRect.top,
+        width: rect.width,
+        height: rect.height
+      };
+    }
+
+    function setLlamaPosition(x, y, rotationDeg, scaleX = 1) {
+      llamaWrap.style.left = `${x}px`;
+      llamaWrap.style.top = `${y}px`;
+      llamaWrap.style.opacity = llamaVisible ? "1" : "0";
+      const transform = `scaleX(${scaleX}) rotate(${rotationDeg}deg)`;
+      llamaImg.style.transform = transform;
+      llamaFinalImg.style.transform = transform;
+    }
+
+    function setFinalPose(active) {
+      llamaWrap.classList.toggle("final-pose", active);
+    }
+
+    function setLlamaArtwork(finalVersion) {
+      llamaWrap.classList.toggle("final-art", finalVersion);
+      llamaFinalImg.setAttribute("aria-hidden", finalVersion ? "false" : "true");
+    }
+
+    function positionTeQuiamo() {
+      const llamaX = parseFloat(llamaWrap.style.left || "0");
+      const llamaY = parseFloat(llamaWrap.style.top || "0");
+      const textWidth = teQuiamo.offsetWidth || 140;
+      const x = llamaX + (llamaWrap.offsetWidth - textWidth) / 2;
+      const desiredY = llamaY + llamaWrap.offsetHeight - 2;
+      const maxY = sceneH - 34;
+      const y = Math.min(desiredY, maxY);
+      teQuiamo.style.left = `${x}px`;
+      teQuiamo.style.top = `${y}px`;
+    }
+
+    function getRestLlamaPosition() {
+      const rect = getWordRect(wordMedico);
+      const mobile = window.innerWidth <= 480;
+      const x = rect.left + rect.width * 0.5 - llamaWrap.offsetWidth * 0.5;
+      const y = rect.top + rect.height + (mobile ? 10 : 14);
+      return { x, y };
+    }
+
+    function placeLlamaAtRest() {
+      setFinalPose(true);
+      setLlamaArtwork(true);
+      const { x, y } = getRestLlamaPosition();
+      llamaVisible = true;
+      setLlamaPosition(x, y, 0, 1);
+      positionTeQuiamo();
+      teQuiamo.classList.add("show");
+    }
+
+    function finalSmokeSwapPhase(progress) {
+      setFinalPose(true);
+      setLlamaArtwork(false);
+      teQuiamo.classList.remove("show");
+      const restPos = getRestLlamaPosition();
+      const x = restPos.x;
+      const y = restPos.y;
+      smokeOrigin = {
+        x: x + llamaWrap.offsetWidth * 0.5,
+        y: y + llamaWrap.offsetHeight * 0.52
+      };
+      spawnSmoke(smokeOrigin.x, smokeOrigin.y);
+      if (progress < 0.7) {
+        spawnFireBurst(smokeOrigin.x, smokeOrigin.y, 3);
+      }
+      smokeEnabled = false;
+      llamaVisible = progress < 0.82;
+      llamaWrap.style.opacity = `${Math.max(0, 1 - progress * 1.35)}`;
+      llamaWrap.style.left = `${x}px`;
+      llamaWrap.style.top = `${y}px`;
+      const transform = `scaleX(-1) scale(${Math.max(0.82, 1 - progress * 0.18)})`;
+      llamaImg.style.transform = transform;
+      llamaFinalImg.style.transform = `scaleX(1)`;
+      positionTeQuiamo();
+    }
+
+    function spawnSmoke(x, y, count = 6) {
+      for (let i = 0; i < count; i++) {
+        smokeParticles.push({
+          x: x + (Math.random() - 0.5) * 12,
+          y: y + (Math.random() - 0.5) * 10,
+          radius: 8 + Math.random() * 10,
+          vx: (Math.random() - 0.5) * 1.9,
+          vy: -1.7 - Math.random() * 1.4,
+          alpha: 0.52 + Math.random() * 0.18
+        });
+      }
+    }
+
+    function spawnFireBurst(x, y, count = 30) {
+      for (let i = 0; i < count; i++) {
+        fireParticles.push({
+          x,
+          y,
+          radius: 6 + Math.random() * 8,
+          vx: (Math.random() - 0.5) * 4.2,
+          vy: -2.8 - Math.random() * 2.8,
+          alpha: 0.9,
+          color: Math.random() > 0.5 ? "#ff9a3d" : "#ffcc67"
+        });
+      }
+    }
+
+    function spawnCounterFire(count = 42) {
+      const slot = getSlotRect();
+      for (let i = 0; i < count; i++) {
+        const side = i % 4;
+        let x = slot.left;
+        let y = slot.top;
+        if (side === 0) {
+          x += (i / count) * slot.width + Math.random() * 16;
+          y += Math.random() * 16;
+        } else if (side === 1) {
+          x += slot.width - Math.random() * 18;
+          y += (i / count) * slot.height;
+        } else if (side === 2) {
+          x += (1 - i / count) * slot.width;
+          y += slot.height - Math.random() * 18;
+        } else {
+          x += Math.random() * 16;
+          y += (1 - i / count) * slot.height;
+        }
+        fireParticles.push({
+          x,
+          y,
+          radius: 8 + Math.random() * 10,
+          vx: (Math.random() - 0.5) * 2.4,
+          vy: -1.8 - Math.random() * 2,
+          alpha: 0.88,
+          color: Math.random() > 0.45 ? "#ff8c2b" : "#ffd36a"
+        });
+      }
+    }
+
+    function drawSmoke() {
+      smokeCtx.clearRect(0, 0, sceneW, sceneH);
+
+      if (smokeEnabled) {
+        spawnSmoke(smokeOrigin.x, smokeOrigin.y, 4);
+      }
+
+      for (let i = smokeParticles.length - 1; i >= 0; i--) {
+        const particle = smokeParticles[i];
+        particle.x += particle.vx;
+        particle.y += particle.vy;
+        particle.radius += 0.42;
+        particle.alpha -= 0.014;
+
+        if (particle.alpha <= 0) {
+          smokeParticles.splice(i, 1);
+          continue;
+        }
+
+        smokeCtx.save();
+        smokeCtx.globalAlpha = particle.alpha;
+        smokeCtx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--smoke").trim();
+        smokeCtx.beginPath();
+        smokeCtx.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
+        smokeCtx.fill();
+        smokeCtx.restore();
+      }
+
+      for (let i = fireParticles.length - 1; i >= 0; i--) {
+        const particle = fireParticles[i];
+        particle.x += particle.vx;
+        particle.y += particle.vy;
+        particle.radius *= 0.97;
+        particle.alpha -= 0.024;
+
+        if (particle.alpha <= 0 || particle.radius < 1.2) {
+          fireParticles.splice(i, 1);
+          continue;
+        }
+
+        smokeCtx.save();
+        smokeCtx.globalAlpha = particle.alpha;
+        smokeCtx.fillStyle = particle.color;
+        smokeCtx.beginPath();
+        smokeCtx.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
+        smokeCtx.fill();
+        smokeCtx.restore();
+      }
+    }
+
+    function revealCountdown() {
+      if (countdownVisible) return;
+      countdownVisible = true;
+      renderCountdown();
+      counterInline.classList.add("visible");
+      counterInline.classList.remove("flaming");
+      void counterInline.offsetWidth;
+      counterInline.classList.add("flaming");
+      burst.classList.remove("show");
+      void burst.offsetWidth;
+      burst.classList.add("show");
+      setTimeout(() => burst.classList.remove("show"), 700);
+    }
+
+    function getWordStops() {
+      const pattern = [3, 2, 2, 3];
+      return wordStops.flatMap((word, index) => {
+        const rect = getWordRect(word);
+        const hops = pattern[index];
+        return Array.from({ length: hops }, (_, hopIndex) => {
+          const ratio = hops === 1 ? 0.5 : 0.18 + (0.64 * hopIndex) / (hops - 1);
+          return {
+            x: rect.left + rect.width * ratio - llamaWrap.offsetWidth * 0.5,
+            y: rect.top - llamaWrap.offsetHeight * 0.68
+          };
+        });
+      });
+    }
+
+    function hopPhase(progress) {
+      setFinalPose(false);
+      setLlamaArtwork(false);
+      teQuiamo.classList.remove("show");
+      const stops = getWordStops();
+      const start = {
+        x: stops[0].x - llamaWrap.offsetWidth * 0.75,
+        y: stops[0].y + 10
+      };
+      const points = [start, ...stops];
+      const segments = points.length - 1;
+      const scaled = Math.min(progress, 0.9999) * segments;
+      const index = Math.floor(scaled);
+      const localT = scaled - index;
+      const from = points[index];
+      const to = points[index + 1];
+      const eased = 0.5 - Math.cos(localT * Math.PI) / 2;
+      const x = from.x + (to.x - from.x) * eased;
+      const jumpArc = Math.sin(localT * Math.PI) * 18;
+      const y = from.y + (to.y - from.y) * eased - jumpArc;
+      const tilt = Math.sin(localT * Math.PI) * 8;
+
+      llamaVisible = true;
+      smokeEnabled = false;
+      setLlamaPosition(x, y, tilt, 1);
+    }
+
+    function settleToSlotPhase(progress) {
+      setFinalPose(false);
+      setLlamaArtwork(false);
+      teQuiamo.classList.remove("show");
+      const slot = getSlotRect();
+      const stops = getWordStops();
+      const lastWord = stops[stops.length - 1];
+      const targetX = slot.left + slot.width * 0.36 - llamaWrap.offsetWidth * 0.5;
+      const targetY = slot.top + slot.height * 0.5 - llamaWrap.offsetHeight * 0.82;
+      const eased = 0.5 - Math.cos(progress * Math.PI) / 2;
+      const x = lastWord.x + (targetX - lastWord.x) * eased;
+      const y = lastWord.y + (targetY - lastWord.y) * eased - Math.sin(progress * Math.PI) * 14;
+      const tilt = Math.sin(progress * Math.PI) * 10;
+
+      llamaVisible = true;
+      smokeEnabled = false;
+      setLlamaPosition(x, y, tilt, 1);
+    }
+
+    function flipPhase(progress) {
+      setFinalPose(false);
+      setLlamaArtwork(false);
+      teQuiamo.classList.remove("show");
+      const slot = getSlotRect();
+      const centerX = slot.left + slot.width * 0.36 - llamaWrap.offsetWidth * 0.5;
+      const centerY = slot.top + slot.height * 0.5 - llamaWrap.offsetHeight * 0.82;
+      const y = centerY - Math.sin(progress * Math.PI) * 36;
+      const rotation = progress * 360;
+
+      llamaVisible = true;
+      setLlamaPosition(centerX, y, rotation, 1);
+
+      smokeOrigin = {
+        x: centerX + llamaWrap.offsetWidth * 0.48,
+        y: y + llamaWrap.offsetHeight * 0.72
+      };
+
+      smokeEnabled = progress > 0.08 && progress < 0.98;
+
+      if (progress > 0.16) {
+        spawnFireBurst(smokeOrigin.x, smokeOrigin.y, progress > 0.7 ? 4 : 2);
+      }
+    }
+
+    function vanishPhase(progress) {
+      setFinalPose(false);
+      setLlamaArtwork(false);
+      teQuiamo.classList.remove("show");
+      const slot = getSlotRect();
+      const x = slot.left + slot.width * 0.36 - llamaWrap.offsetWidth * 0.5;
+      const y = slot.top + slot.height * 0.5 - llamaWrap.offsetHeight * 0.82;
+      smokeOrigin = {
+        x: x + llamaWrap.offsetWidth * 0.48,
+        y: y + llamaWrap.offsetHeight * 0.72
+      };
+      spawnFireBurst(smokeOrigin.x, smokeOrigin.y, 8);
+      smokeEnabled = false;
+      llamaVisible = progress < 0.9;
+      llamaWrap.style.opacity = `${Math.max(0, 1 - progress)}`;
+      llamaWrap.style.left = `${x}px`;
+      llamaWrap.style.top = `${y}px`;
+      const transform = `scale(${Math.max(0.16, 1 - progress * 0.56)}) rotate(${360 + progress * 86}deg)`;
+      llamaImg.style.transform = transform;
+      llamaFinalImg.style.transform = transform;
+    }
+
+    function reentryPhase(progress) {
+      setFinalPose(true);
+      setLlamaArtwork(false);
+      teQuiamo.classList.remove("show");
+      const restPos = getRestLlamaPosition();
+      const endX = restPos.x;
+      const endY = restPos.y;
+      const startX = sceneW + llamaWrap.offsetWidth * 0.5;
+      const startY = sceneH + llamaWrap.offsetHeight * 0.25;
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const x = startX + (endX - startX) * eased;
+      const y = startY + (endY - startY) * eased - Math.sin(progress * Math.PI) * 20;
+      const tilt = 18 - eased * 18;
+
+      llamaVisible = true;
+      smokeEnabled = false;
+      llamaWrap.style.opacity = `${Math.min(1, progress * 2)}`;
+      llamaWrap.style.left = `${x}px`;
+      llamaWrap.style.top = `${y}px`;
+      const transform = `scaleX(-1) rotate(${tilt}deg)`;
+      llamaImg.style.transform = transform;
+      llamaFinalImg.style.transform = transform;
+      positionTeQuiamo();
+    }
+
+    function reentryFlipPhase(progress) {
+      setFinalPose(true);
+      setLlamaArtwork(false);
+      teQuiamo.classList.remove("show");
+      const restPos = getRestLlamaPosition();
+      const x = restPos.x;
+      const y = restPos.y - Math.sin(progress * Math.PI) * 24;
+      const rotation = 360 - progress * 360;
+      llamaVisible = true;
+      smokeEnabled = false;
+      llamaWrap.style.opacity = "1";
+      llamaWrap.style.left = `${x}px`;
+      llamaWrap.style.top = `${y}px`;
+      const transform = `scaleX(-1) rotate(${rotation}deg)`;
+      llamaImg.style.transform = transform;
+      llamaFinalImg.style.transform = transform;
+      positionTeQuiamo();
+    }
+
+    function animate(now) {
+      if (!animationStart) animationStart = now;
+      const elapsed = now - animationStart;
+
+      const hopEnd = timeline.hopDuration;
+      const settleEnd = hopEnd + timeline.settleDuration;
+      const flipEnd = settleEnd + timeline.flipDuration;
+      const vanishEnd = flipEnd + timeline.vanishDuration;
+      const revealEnd = vanishEnd + timeline.revealDelay;
+      const counterFireEnd = revealEnd + timeline.counterFireDuration;
+      const reentryEnd = counterFireEnd + timeline.reentryDuration;
+      const reentryFlipEnd = reentryEnd + timeline.reentryFlipDuration;
+      const finalSmokeEnd = reentryFlipEnd + timeline.finalSmokeDuration;
+      const finalRevealEnd = finalSmokeEnd + timeline.finalRevealDelay;
+
+      if (elapsed < hopEnd) {
+        hopPhase(elapsed / timeline.hopDuration);
+      } else if (elapsed < settleEnd) {
+        settleToSlotPhase((elapsed - hopEnd) / timeline.settleDuration);
+      } else if (elapsed < flipEnd) {
+        flipPhase((elapsed - settleEnd) / timeline.flipDuration);
+      } else if (elapsed < vanishEnd) {
+        vanishPhase((elapsed - flipEnd) / timeline.vanishDuration);
+      } else if (elapsed < revealEnd) {
+        llamaVisible = false;
+        llamaWrap.style.opacity = "0";
+        smokeEnabled = false;
+        revealCountdown();
+      } else if (elapsed < counterFireEnd) {
+        revealCountdown();
+        if (!counterFireStarted) {
+          counterFireStarted = true;
+          spawnCounterFire();
+        }
+        llamaVisible = false;
+      } else if (elapsed < reentryEnd) {
+        revealCountdown();
+        reentryPhase((elapsed - counterFireEnd) / timeline.reentryDuration);
+      } else if (elapsed < reentryFlipEnd) {
+        revealCountdown();
+        reentryFlipPhase((elapsed - reentryEnd) / timeline.reentryFlipDuration);
+      } else if (elapsed < finalSmokeEnd) {
+        revealCountdown();
+        finalSmokeSwapPhase((elapsed - reentryFlipEnd) / timeline.finalSmokeDuration);
+      } else if (elapsed < finalRevealEnd) {
+        revealCountdown();
+        llamaVisible = false;
+        llamaWrap.style.opacity = "0";
+        smokeEnabled = false;
+        teQuiamo.classList.remove("show");
+      } else {
+        revealCountdown();
+        placeLlamaAtRest();
+      }
+
+      drawSmoke();
+      requestAnimationFrame(animate);
+    }
+
+    resizeCanvas();
+    renderCountdown();
+    window.addEventListener("resize", resizeCanvas);
+    setInterval(renderCountdown, 1000);
+    requestAnimationFrame(animate);
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./service-worker.js");
+      });
+    }
+  </script>
+</body>
+</html>
